@@ -66,7 +66,7 @@
   brand.setAttribute("aria-label", "Purusothaman V home");
   brand.innerHTML = `
     <span class="site-brand-mark" aria-hidden="true">
-      <img class="site-brand-art" src="portfolio-vp-monogram.png" alt="">
+      <img class="site-brand-art" src="futuristic-neon-blue-p-emblem.png?v=1" alt="">
     </span>
     <span class="site-brand-name">
       <span class="site-brand-title"></span>
