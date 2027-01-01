@@ -80,11 +80,12 @@
   brand.querySelector(".site-brand-title").textContent =
     identity.querySelector("h1").textContent;
 
+  const headerLogo = "futuristic-neon-blue-p-emblem.png?v=1";
   const updateThemeLogos = () => {
     const logo = document.body.classList.contains("light")
       ? "futuristic-neon-blue-p-emblem.png?v=1"
       : "futuristic-white-speed-p-emblem.png?v=5";
-    brand.querySelector(".site-brand-art").src = logo;
+    brand.querySelector(".site-brand-art").src = headerLogo;
     assistantLogo.src = logo;
     favicon.href = logo;
   };

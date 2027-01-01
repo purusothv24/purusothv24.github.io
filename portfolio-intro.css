@@ -816,6 +816,12 @@ header nav {
   vertical-align: middle;
 }
 
+body.light .bot > #bottoggle img {
+  width: 38px;
+  height: 25px;
+  filter: drop-shadow(0 0 2px #075ba5);
+}
+
 .site-brand-name {
   position: relative;
   display: inline-block;
