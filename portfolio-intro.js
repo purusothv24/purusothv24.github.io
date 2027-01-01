@@ -82,12 +82,16 @@
 
   const headerLogo = "futuristic-neon-blue-p-emblem.png?v=1";
   const updateThemeLogos = () => {
-    const logo = document.body.classList.contains("light")
+    const isLightTheme = document.body.classList.contains("light");
+    const logo = isLightTheme
       ? "futuristic-neon-blue-p-emblem.png?v=1"
       : "futuristic-white-speed-p-emblem.png?v=5";
+    const faviconLogo = isLightTheme
+      ? "futuristic-neon-blue-p-emblem.png?v=2"
+      : "futuristic-white-speed-p-emblem.png?v=6";
     brand.querySelector(".site-brand-art").src = headerLogo;
     assistantLogo.src = logo;
-    favicon.href = logo;
+    favicon.href = faviconLogo;
   };
   updateThemeLogos();
   themeToggle.addEventListener("click", updateThemeLogos);
