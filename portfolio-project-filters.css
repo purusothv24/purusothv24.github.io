@@ -230,19 +230,13 @@ header nav > .site-brand:is(:hover, :focus-visible, :active) {
 
 #journey .card:is(:hover, :focus-visible),
 #credentials .credential:is(:hover, :focus-visible) {
-  scale: 1;
+  position: relative;
+  z-index: 1;
 }
 
 #journey > .grid,
 #credentials > .grid {
-  padding-inline: 20px;
-}
-
-@media (max-width: 700px) {
-  #journey > .grid,
-  #credentials > .grid {
-    padding-inline: 12px;
-  }
+  padding-inline: 24px;
 }
 
 :where(
@@ -263,10 +257,6 @@ header nav > .site-brand:is(:hover, :focus-visible, :active) {
 ):focus-visible {
   outline: 2px solid color-mix(in srgb, var(--accent) 75%, transparent);
   outline-offset: 3px;
-}
-
-#portfolio-intro .intro-skip:focus-visible {
-  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
