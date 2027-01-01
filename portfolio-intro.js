@@ -2,13 +2,12 @@
   const intro = document.getElementById("portfolio-intro");
   const skip = intro && intro.querySelector(".intro-skip");
   const themeToggle = document.querySelector("#theme");
-  const favicon = document.querySelector('link[rel="icon"]');
   const assistantLogo = document.querySelector("#bottoggle img");
 
   if (!intro || !skip) {
     throw new Error("Portfolio intro markup is missing.");
   }
-  if (!themeToggle || !favicon || !assistantLogo) {
+  if (!themeToggle || !assistantLogo) {
     throw new Error("Theme-aware portfolio logos are missing required elements.");
   }
 
@@ -86,12 +85,8 @@
     const logo = isLightTheme
       ? "futuristic-neon-blue-p-emblem.png?v=1"
       : "futuristic-white-speed-p-emblem.png?v=5";
-    const faviconLogo = isLightTheme
-      ? "futuristic-neon-blue-p-emblem.png?v=2"
-      : "futuristic-white-speed-p-emblem.png?v=6";
     brand.querySelector(".site-brand-art").src = headerLogo;
     assistantLogo.src = logo;
-    favicon.href = faviconLogo;
   };
   updateThemeLogos();
   themeToggle.addEventListener("click", updateThemeLogos);
