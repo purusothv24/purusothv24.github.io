@@ -225,7 +225,7 @@ header nav > .site-brand:is(:hover, :focus-visible, :active) {
   border-color: var(--accent) !important;
   box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 38%, transparent) !important;
   filter: brightness(1.04);
-  scale: 1.015;
+  scale: 1.04;
 }
 
 #journey .card:is(:hover, :focus-visible),
@@ -236,7 +236,7 @@ header nav > .site-brand:is(:hover, :focus-visible, :active) {
 
 #journey > .grid,
 #credentials > .grid {
-  padding-inline: 24px;
+  padding-inline: 32px;
 }
 
 :where(
