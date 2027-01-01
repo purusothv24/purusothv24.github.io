@@ -362,6 +362,22 @@ body.hero-visible .bot {
   transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease, filter 180ms ease, scale 180ms ease;
 }
 
+#portfolio-intro .intro-skip:is(:hover, :focus-visible) {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 48%, transparent) !important;
+  filter: brightness(1.08);
+}
+
+#portfolio-intro .intro-skip:focus-visible {
+  outline: none;
+  outline-offset: 0;
+  scale: 1;
+}
+
+#portfolio-intro .intro-skip:hover {
+  scale: 1.08;
+}
+
 #home::before {
   position: absolute;
   z-index: 1;
@@ -695,6 +711,10 @@ body:not(.intro-active) #home .subject img {
   #portfolio-intro .intro-skills li {
     opacity: 1;
     transform: none;
+  }
+
+  #portfolio-intro .intro-skip:hover {
+    scale: 1 !important;
   }
 }
 
