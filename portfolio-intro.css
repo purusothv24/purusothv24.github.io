@@ -858,7 +858,7 @@ body.light .site-brand-title {
 .site-brand-mark:is(:hover, :active),
 .site-brand:focus-visible .site-brand-mark {
   filter: drop-shadow(0 0 2px color-mix(in srgb, var(--accent) 22%, transparent));
-  transform: rotate(15deg);
+  transform: rotate(-15deg);
 }
 
 @media (max-width: 540px) {
