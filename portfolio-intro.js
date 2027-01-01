@@ -81,14 +81,11 @@
     identity.querySelector("h1").textContent;
 
   const updateThemeLogos = () => {
-    const isLightTheme = document.body.classList.contains("light");
-    const logo = isLightTheme
+    const logo = document.body.classList.contains("light")
       ? "futuristic-neon-blue-p-emblem.png?v=1"
       : "futuristic-white-speed-p-emblem.png?v=5";
     brand.querySelector(".site-brand-art").src = logo;
-    assistantLogo.src = isLightTheme
-      ? "futuristic-neon-blue-p-emblem.png?v=2"
-      : "futuristic-white-speed-p-emblem.png?v=6";
+    assistantLogo.src = logo;
     favicon.href = logo;
   };
   updateThemeLogos();
@@ -149,22 +146,12 @@
   const closeIntro = () => {
     if (isClosing) return;
     isClosing = true;
-    window.clearTimeout(autoCloseTimer);
     intro.classList.add("is-leaving");
     window.setTimeout(() => {
       intro.hidden = true;
       document.body.classList.remove("intro-active");
     }, exitDuration);
   };
-
-  const duration = prefersReducedMotion ? 1400 : 5000;
-  let autoCloseTimer = window.setTimeout(closeIntro, duration);
-  skip.addEventListener("pointerenter", () => window.clearTimeout(autoCloseTimer));
-  skip.addEventListener("pointerleave", () => {
-    if (!isClosing) {
-      autoCloseTimer = window.setTimeout(closeIntro, duration);
-    }
-  });
 
   const navigateFromIntro = (event) => {
     event.preventDefault();
@@ -200,4 +187,6 @@
     }
   });
 
+  const duration = prefersReducedMotion ? 1400 : 5000;
+  window.setTimeout(closeIntro, duration);
 })();
