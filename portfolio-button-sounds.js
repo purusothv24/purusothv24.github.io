@@ -1,16 +1,19 @@
 (() => {
   const interactiveSelector =
     'a[href], button:not(:disabled), input:not([type="hidden"]):not(:disabled), textarea:not(:disabled), select:not(:disabled), label[for], summary, audio[controls], video[controls], [contenteditable="true"], [role="button"], [role="link"], [onclick], [tabindex]:not([tabindex="-1"])';
-  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
-  let audioContext;
-  let masterGain;
   let lastTouchSoundAt = -Infinity;
   let lastTouchTarget = null;
   let lastHoverSoundAt = -Infinity;
   let lastHoverSoundTarget = null;
   const soundPreferenceKey = "portfolio-sounds-muted";
   let isMuted = false;
-  const audioClipBufferPromises = new Map();
+  const audioClipPools = new Map();
+  const audioClipNames = [
+    "click _clip.wav",
+    "mute_clip.wav",
+    "Project_opening_clip.wav",
+    "Skill_card_moving_clip.wav",
+  ];
 
   try {
     isMuted = window.localStorage.getItem(soundPreferenceKey) === "true";
@@ -258,74 +261,49 @@
     !element.matches(":disabled, [aria-disabled='true']") &&
     !element.closest("[inert]");
 
-  const ensureAudioContext = () => {
-    if (!audioContext) {
-      audioContext = new AudioContextConstructor();
-    }
-    if (!masterGain) {
-      masterGain = audioContext.createGain();
-      masterGain.gain.value = isMuted ? 0 : 1;
-      masterGain.connect(audioContext.destination);
-    }
+  const createAudioClip = (fileName) => {
+    const audio = new Audio(fileName);
+    audio.preload = "auto";
+    audio.dataset.portfolioVolume = "1";
+    audio.addEventListener("error", () => {
+      console.warn(`Audio clip "${fileName}" could not be loaded.`, audio.error);
+    });
+    audio.load();
+    return audio;
   };
 
-  const loadAudioClip = (fileName) => {
-    if (!audioClipBufferPromises.has(fileName)) {
-      const bufferPromise = fetch(fileName)
-        .then((response) => {
-          if (response.status !== 0 && !response.ok) {
-            throw new Error(`Audio request failed with status ${response.status}.`);
-          }
-          return response.arrayBuffer();
-        })
-        .then((audioData) => audioContext.decodeAudioData(audioData))
-        .catch((error) => {
-          audioClipBufferPromises.delete(fileName);
-          throw error;
-        });
-      audioClipBufferPromises.set(fileName, bufferPromise);
+  const getAudioClipPool = (fileName) => {
+    if (!audioClipPools.has(fileName)) {
+      const audio = document.querySelector(
+        `audio[data-portfolio-sound="${fileName}"]`,
+      ) || createAudioClip(fileName);
+      audio.dataset.portfolioVolume = "1";
+      audioClipPools.set(fileName, [audio]);
     }
-    return audioClipBufferPromises.get(fileName);
+    return audioClipPools.get(fileName);
   };
 
   const preloadAudioClips = () => {
-    if (isMuted || !AudioContextConstructor) return;
-    ensureAudioContext();
-    const clips = [
-      "click _clip.wav",
-      "mute_clip.wav",
-      "Project_opening_clip.wav",
-      "Skill_card_moving_clip.wav",
-    ];
-    for (const fileName of clips) {
-      void loadAudioClip(fileName).catch((error) => {
-        console.warn(`Audio clip "${fileName}" could not be preloaded.`, error);
-      });
+    if (isMuted) return;
+    for (const fileName of audioClipNames) {
+      getAudioClipPool(fileName);
     }
   };
 
-  const playAudioClip = async (fileName, volume = 1) => {
-    if (isMuted || !AudioContextConstructor) return;
-    try {
-      ensureAudioContext();
-      if (audioContext.state !== "running") await audioContext.resume();
-      if (isMuted || audioContext.state !== "running") return;
-
-      const buffer = await loadAudioClip(fileName);
-      if (isMuted || audioContext.state !== "running") return;
-      const source = audioContext.createBufferSource();
-      source.buffer = buffer;
-      if (volume === 1) {
-        source.connect(masterGain);
-      } else {
-        const clipGain = audioContext.createGain();
-        clipGain.gain.setValueAtTime(volume, audioContext.currentTime);
-        source.connect(clipGain);
-        clipGain.connect(masterGain);
-      }
-      source.start();
-    } catch (error) {
-      console.warn(`Audio clip "${fileName}" could not be played.`, error);
+  const playAudioClip = (fileName, volume = 1) => {
+    if (isMuted) return;
+    const pool = getAudioClipPool(fileName);
+    const audio = pool.find((clip) => clip.paused || clip.ended) || createAudioClip(fileName);
+    if (!pool.includes(audio)) pool.push(audio);
+    const clipVolume = Math.min(1, Math.max(0, volume));
+    audio.dataset.portfolioVolume = String(clipVolume);
+    audio.volume = clipVolume;
+    if (audio.readyState > 0) audio.currentTime = 0;
+    const playback = audio.play();
+    if (playback) {
+      void playback.catch((error) => {
+        console.warn(`Audio clip "${fileName}" could not be played.`, error);
+      });
     }
   };
 
@@ -337,35 +315,22 @@
     return playAudioClip("click _clip.wav");
   };
 
-  const updateMasterGain = () => {
-    if (masterGain && audioContext) {
-      masterGain.gain.setValueAtTime(isMuted ? 0 : 1, audioContext.currentTime);
+  const updateAudioVolumes = () => {
+    for (const pool of audioClipPools.values()) {
+      for (const audio of pool) {
+        audio.volume = isMuted ? 0 : Number(audio.dataset.portfolioVolume || 1);
+      }
     }
   };
 
   const unlockAudio = () => {
-    if (isMuted || !AudioContextConstructor) return;
-    try {
-      ensureAudioContext();
-
-      if (audioContext.state !== "running") {
-        void audioContext.resume()
-          .then(preloadAudioClips)
-          .catch((error) => {
-            console.warn("Portfolio interaction sound could not be unlocked.", error);
-          });
-      } else {
-        preloadAudioClips();
-      }
-    } catch (error) {
-      console.warn("Portfolio interaction sound could not be unlocked.", error);
-    }
+    preloadAudioClips();
   };
 
   soundToggle.addEventListener("click", () => {
     isMuted = !isMuted;
     updateSoundToggle();
-    updateMasterGain();
+    updateAudioVolumes();
     try {
       window.localStorage.setItem(soundPreferenceKey, String(isMuted));
     } catch (error) {
@@ -380,7 +345,7 @@
     if (event.key !== soundPreferenceKey) return;
     isMuted = event.newValue === "true";
     updateSoundToggle();
-    updateMasterGain();
+    updateAudioVolumes();
   });
 
   document.addEventListener("pointerdown", unlockAudio, true);
@@ -457,7 +422,7 @@
     true,
   );
 
-  if (!isMuted && AudioContextConstructor) {
+  if (!isMuted) {
     try {
       preloadAudioClips();
     } catch (error) {
