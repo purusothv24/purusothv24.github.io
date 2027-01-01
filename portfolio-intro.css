@@ -353,10 +353,13 @@ body.hero-visible .bot {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  opacity: 0;
+  opacity: 1;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
   text-decoration: none;
+  transform: none;
   transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease, filter 180ms ease, scale 180ms ease;
-  animation: intro-rise 550ms 2.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 #home::before {
