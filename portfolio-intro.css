@@ -362,6 +362,24 @@ body.hero-visible .bot {
   transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease, filter 180ms ease, scale 180ms ease;
 }
 
+#portfolio-intro .intro-skip:hover,
+#portfolio-intro .intro-skip:focus-visible {
+  border-color: #75d7ff;
+  background: #0b3970;
+  box-shadow: 0 0 24px #168bff99, inset 0 0 12px #61caff30;
+  filter: brightness(1.15);
+  scale: 1.05;
+}
+
+#portfolio-intro .intro-skip:focus-visible {
+  outline: 2px solid #a9eaff;
+  outline-offset: 4px;
+}
+
+#portfolio-intro .intro-skip:active {
+  scale: 0.98;
+}
+
 #home::before {
   position: absolute;
   z-index: 1;
