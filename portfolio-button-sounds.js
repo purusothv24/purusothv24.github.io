@@ -288,13 +288,27 @@
     return audioClipBufferPromises.get(fileName);
   };
 
+  const preloadAudioClips = () => {
+    if (isMuted || !AudioContextConstructor) return;
+    ensureAudioContext();
+    const clips = [
+      "click _clip.wav",
+      "mute_clip.wav",
+      "Project_opening_clip.wav",
+      "Skill_card_moving_clip.wav",
+    ];
+    for (const fileName of clips) {
+      void loadAudioClip(fileName).catch((error) => {
+        console.warn(`Audio clip "${fileName}" could not be preloaded.`, error);
+      });
+    }
+  };
+
   const playAudioClip = async (fileName, volume = 1) => {
     if (isMuted || !AudioContextConstructor) return;
     try {
       ensureAudioContext();
-      if (audioContext.state !== "running") {
-        await audioContext.resume();
-      }
+      if (audioContext.state !== "running") await audioContext.resume();
       if (isMuted || audioContext.state !== "running") return;
 
       const buffer = await loadAudioClip(fileName);
@@ -335,9 +349,13 @@
       ensureAudioContext();
 
       if (audioContext.state !== "running") {
-        void audioContext.resume().catch((error) => {
-          console.warn("Portfolio interaction sound could not be unlocked.", error);
-        });
+        void audioContext.resume()
+          .then(preloadAudioClips)
+          .catch((error) => {
+            console.warn("Portfolio interaction sound could not be unlocked.", error);
+          });
+      } else {
+        preloadAudioClips();
       }
     } catch (error) {
       console.warn("Portfolio interaction sound could not be unlocked.", error);
@@ -438,4 +456,12 @@
     },
     true,
   );
+
+  if (!isMuted && AudioContextConstructor) {
+    try {
+      preloadAudioClips();
+    } catch (error) {
+      console.warn("Portfolio interaction sounds could not be preloaded.", error);
+    }
+  }
 })();
