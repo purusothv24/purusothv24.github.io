@@ -7,6 +7,7 @@
   let lastHoverSoundTarget = null;
   const soundPreferenceKey = "portfolio-sounds-muted";
   let isMuted = false;
+  let hasUserGesture = false;
   const audioClipPools = new Map();
   const audioClipNames = [
     "click _clip.wav",
@@ -324,6 +325,7 @@
   };
 
   const unlockAudio = () => {
+    hasUserGesture = true;
     preloadAudioClips();
   };
 
@@ -350,7 +352,6 @@
 
   document.addEventListener("pointerdown", unlockAudio, true);
   document.addEventListener("keydown", unlockAudio, true);
-  document.addEventListener("wheel", unlockAudio, { capture: true, passive: true });
 
   document.addEventListener("portfolio:interaction-sound", (event) => {
     const { kind } = event.detail || {};
@@ -366,7 +367,7 @@
   document.addEventListener(
     "pointerover",
     (event) => {
-      if (event.pointerType === "touch") return;
+      if (!hasUserGesture || event.pointerType === "touch") return;
       const current = findInteractive(event.target);
       const previous = findInteractive(event.relatedTarget);
       if (current !== previous && isEnabled(current)) {
