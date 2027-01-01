@@ -228,6 +228,23 @@ header nav > .site-brand:is(:hover, :focus-visible, :active) {
   scale: 1.015;
 }
 
+#journey .card:is(:hover, :focus-visible),
+#credentials .credential:is(:hover, :focus-visible) {
+  scale: 1;
+}
+
+#journey > .grid,
+#credentials > .grid {
+  padding-inline: 20px;
+}
+
+@media (max-width: 700px) {
+  #journey > .grid,
+  #credentials > .grid {
+    padding-inline: 12px;
+  }
+}
+
 :where(
   a[href],
   button:not(:disabled),
