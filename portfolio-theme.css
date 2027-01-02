@@ -1,0 +1,149 @@
+@import url("https://fonts.googleapis.com/css2?family=Anton&display=swap");
+
+body.light {
+  color-scheme: light;
+  --bg: #f5f7f8;
+  --panel: #fff;
+  --ink: #15232d;
+  --muted: #52616d;
+  --accent: #075ba5;
+  --line: #172b3820;
+  background: #f5f7f8;
+}
+
+body.light header {
+  background: rgb(245 247 248 / 88%);
+  border-color: #172b3820;
+}
+
+body.light .card {
+  background: #fff;
+  border-color: #172b3820;
+  box-shadow: 0 12px 30px #1a3b5814;
+}
+
+body.light .btn {
+  color: #15232d;
+  border-color: #172b3840;
+}
+
+.btn {
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+body.light .btn:is(:hover, :focus-visible),
+body:not(.light) .btn:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 32%, transparent);
+  transform: translateY(-2px) scale(1.025);
+}
+
+.btn:focus-visible,
+.site-brand:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.btn:active {
+  transform: scale(0.985);
+}
+
+header nav > .site-brand {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 11px;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-brand-mark {
+  display: block;
+  width: 58px;
+  height: 44px;
+  flex: none;
+  transform-origin: center;
+  transition: filter 180ms ease, transform 180ms ease;
+}
+
+.site-brand-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.site-brand-name {
+  display: inline-block;
+  padding-right: 5px;
+  font-family: Anton, Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+  font-size: clamp(24px, 3vw, 52px);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.site-brand-title {
+  display: inline-block;
+  background: linear-gradient(180deg, #fff 0%, #edf8ff 32%, #a7dcff 62%, #3c9dff 100%);
+  background-clip: text;
+  color: transparent;
+  transition: scale 180ms ease, text-shadow 180ms ease;
+  -webkit-background-clip: text;
+}
+
+body.light .site-brand-title {
+  background: linear-gradient(180deg, #19374b 0%, #164b70 32%, #0b6096 62%, #075ba5 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+.site-brand-name:is(:hover, :active) .site-brand-title,
+.site-brand:focus-visible .site-brand-title {
+  scale: 1.015;
+  text-shadow: 0 0 5px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.site-brand-mark:is(:hover, :active),
+.site-brand:focus-visible .site-brand-mark {
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--accent) 22%, transparent));
+  transform: rotate(-15deg);
+}
+
+@media (max-width: 540px) {
+  header nav > .site-brand {
+    gap: 8px;
+  }
+
+  .site-brand-mark {
+    width: 48px;
+    height: 38px;
+  }
+
+  .site-brand-name {
+    font-size: 18px;
+    letter-spacing: 0.05em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .site-brand-mark,
+  .site-brand-title {
+    transition: none;
+  }
+
+  .btn:is(:hover, :focus-visible, :active),
+  .site-brand-name:is(:hover, :active) .site-brand-title,
+  .site-brand:focus-visible .site-brand-title {
+    transform: none;
+    scale: 1;
+  }
+
+  .site-brand-mark:is(:hover, :active),
+  .site-brand:focus-visible .site-brand-mark {
+    transform: none;
+  }
+}
