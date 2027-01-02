@@ -3,18 +3,39 @@
     'a[href], button:not(:disabled), input:not([type="hidden"]):not(:disabled), textarea:not(:disabled), select:not(:disabled), label[for], summary, audio[controls], video[controls], [contenteditable="true"], [role="button"], [role="link"], [onclick], [tabindex]:not([tabindex="-1"])';
   let lastTouchSoundAt = -Infinity;
   let lastTouchTarget = null;
+  let lastPointerDownSoundAt = -Infinity;
+  let lastPointerDownTarget = null;
   let lastHoverSoundAt = -Infinity;
   let lastHoverSoundTarget = null;
   const soundPreferenceKey = "portfolio-sounds-muted";
   let isMuted = false;
-  let hasUserGesture = false;
+  let hasUserGesture = window.navigator.userActivation?.hasBeenActive === true;
   const audioClipPools = new Map();
+  const decodedAudioClips = new Map();
+  const audioLoadPromises = new Map();
+  const activeAudioGains = new Map();
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  let audioContext = null;
   const audioClipNames = [
     "click _clip.wav",
     "mute_clip.wav",
     "Project_opening_clip.wav",
     "Skill_card_moving_clip.wav",
   ];
+
+  if (AudioContextConstructor) {
+    try {
+      audioContext = new AudioContextConstructor();
+    } catch (error) {
+      console.warn("Web Audio could not be initialized; using HTML audio instead.", error);
+    }
+  }
+
+  if (hasUserGesture && audioContext && audioContext.state === "suspended") {
+    void audioContext.resume().catch((error) => {
+      console.warn("Portfolio audio could not be unlocked.", error);
+    });
+  }
 
   try {
     isMuted = window.localStorage.getItem(soundPreferenceKey) === "true";
@@ -257,6 +278,10 @@
   const findInteractive = (target) =>
     target instanceof Element ? target.closest(interactiveSelector) : null;
 
+  const hoverInteractiveSelector = `${interactiveSelector}, .project .tags span`;
+  const findHoverInteractive = (target) =>
+    target instanceof Element ? target.closest(hoverInteractiveSelector) : null;
+
   const isEnabled = (element) =>
     element &&
     !element.matches(":disabled, [aria-disabled='true']") &&
@@ -284,21 +309,49 @@
     return audioClipPools.get(fileName);
   };
 
+  const loadDecodedAudio = (fileName) => {
+    if (!audioContext) return Promise.resolve(null);
+    if (decodedAudioClips.has(fileName)) {
+      return Promise.resolve(decodedAudioClips.get(fileName));
+    }
+    if (!audioLoadPromises.has(fileName)) {
+      const loadPromise = fetch(new URL(encodeURIComponent(fileName), document.baseURI))
+        .then((response) => {
+          if (!response.ok && response.status !== 0) {
+            throw new Error(`Request failed with status ${response.status}`);
+          }
+          return response.arrayBuffer();
+        })
+        .then((data) => audioContext.decodeAudioData(data.slice(0)))
+        .then((buffer) => {
+          decodedAudioClips.set(fileName, buffer);
+          return buffer;
+        })
+        .catch((error) => {
+          console.warn(`Audio clip "${fileName}" could not be loaded or decoded.`, error);
+          return null;
+        });
+      audioLoadPromises.set(fileName, loadPromise);
+    }
+    return audioLoadPromises.get(fileName);
+  };
+
   const preloadAudioClips = () => {
-    if (isMuted) return;
     for (const fileName of audioClipNames) {
-      getAudioClipPool(fileName);
+      if (audioContext) {
+        void loadDecodedAudio(fileName);
+      } else {
+        getAudioClipPool(fileName);
+      }
     }
   };
 
-  const playAudioClip = (fileName, volume = 1) => {
-    if (isMuted) return;
+  const playHtmlAudioClip = (fileName, volume) => {
     const pool = getAudioClipPool(fileName);
     const audio = pool.find((clip) => clip.paused || clip.ended) || createAudioClip(fileName);
     if (!pool.includes(audio)) pool.push(audio);
-    const clipVolume = Math.min(1, Math.max(0, volume));
-    audio.dataset.portfolioVolume = String(clipVolume);
-    audio.volume = clipVolume;
+    audio.dataset.portfolioVolume = String(volume);
+    audio.volume = isMuted ? 0 : volume;
     if (audio.readyState > 0) audio.currentTime = 0;
     const playback = audio.play();
     if (playback) {
@@ -306,6 +359,39 @@
         console.warn(`Audio clip "${fileName}" could not be played.`, error);
       });
     }
+  };
+
+  const playAudioClip = (fileName, volume = 1) => {
+    if (isMuted) return;
+    const clipVolume = Math.min(1, Math.max(0, volume));
+    if (!audioContext) {
+      playHtmlAudioClip(fileName, clipVolume);
+      return;
+    }
+
+    void loadDecodedAudio(fileName).then((buffer) => {
+      if (!buffer || isMuted) return;
+      const startPlayback = () => {
+        if (isMuted) return;
+        const source = audioContext.createBufferSource();
+        const gain = audioContext.createGain();
+        source.buffer = buffer;
+        gain.gain.value = clipVolume;
+        source.connect(gain);
+        gain.connect(audioContext.destination);
+        activeAudioGains.set(gain, clipVolume);
+        source.addEventListener("ended", () => activeAudioGains.delete(gain), { once: true });
+        source.start();
+      };
+
+      if (audioContext.state === "running") {
+        startPlayback();
+      } else {
+        void audioContext.resume().then(startPlayback).catch((error) => {
+          console.warn(`Audio clip "${fileName}" could not be played.`, error);
+        });
+      }
+    });
   };
 
   const playProjectOpening = () => playAudioClip("Project_opening_clip.wav");
@@ -322,10 +408,18 @@
         audio.volume = isMuted ? 0 : Number(audio.dataset.portfolioVolume || 1);
       }
     }
+    for (const [gain, volume] of activeAudioGains) {
+      gain.gain.value = isMuted ? 0 : volume;
+    }
   };
 
   const unlockAudio = () => {
     hasUserGesture = true;
+    if (audioContext && audioContext.state === "suspended") {
+      void audioContext.resume().catch((error) => {
+        console.warn("Portfolio audio could not be unlocked.", error);
+      });
+    }
     preloadAudioClips();
   };
 
@@ -367,9 +461,12 @@
   document.addEventListener(
     "pointerover",
     (event) => {
+      if (!hasUserGesture && window.navigator.userActivation?.hasBeenActive === true) {
+        unlockAudio();
+      }
       if (!hasUserGesture || event.pointerType === "touch") return;
-      const current = findInteractive(event.target);
-      const previous = findInteractive(event.relatedTarget);
+      const current = findHoverInteractive(event.target);
+      const previous = findHoverInteractive(event.relatedTarget);
       if (current !== previous && isEnabled(current)) {
         lastHoverSoundAt = performance.now();
         lastHoverSoundTarget = current;
@@ -392,7 +489,22 @@
   document.addEventListener(
     "pointerdown",
     (event) => {
-      if (event.pointerType === "touch") playTouchTick(event);
+      if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+      if (event.pointerType === "touch") {
+        playTouchTick(event);
+        return;
+      }
+
+      const target = findInteractive(event.target);
+      if (!isEnabled(target)) return;
+      const followsHover =
+        target === lastHoverSoundTarget &&
+        performance.now() - lastHoverSoundAt < 300;
+      if (followsHover) return;
+
+      lastPointerDownSoundAt = performance.now();
+      lastPointerDownTarget = target;
+      void playClick();
     },
     true,
   );
@@ -416,18 +528,16 @@
       const followsHover =
         target === lastHoverSoundTarget &&
         performance.now() - lastHoverSoundAt < 300;
-      if (!followsTouch && !followsHover) {
+      const followsPointerDown =
+        event.detail > 0 &&
+        target === lastPointerDownTarget &&
+        performance.now() - lastPointerDownSoundAt < 1000;
+      if (!followsTouch && !followsHover && !followsPointerDown) {
         void playClick();
       }
     },
     true,
   );
 
-  if (!isMuted) {
-    try {
-      preloadAudioClips();
-    } catch (error) {
-      console.warn("Portfolio interaction sounds could not be preloaded.", error);
-    }
-  }
+  preloadAudioClips();
 })();
